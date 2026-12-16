@@ -37,6 +37,8 @@ private const val HTTP_OK_MAX = 299
  * @author WangZhiYao
  * @since 2026/8/19
  */
+// API facade：群与 C2C 的回复/发送/上传本就是一组内聚接口，函数数达到阈值为设计使然
+@Suppress("TooManyFunctions")
 class QqBotClient(
     appId: String,
     appSecret: String,
