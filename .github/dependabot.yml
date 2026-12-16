@@ -32,10 +32,10 @@ updates:
   #  commit-message:
   #    prefix: "chore(deps)"
 
-  # GitHub Actions（添加 .github/workflows 后取消注释启用）
-  # - package-ecosystem: "github-actions"
-  #   directory: "/"
-  #   schedule:
-  #     interval: "weekly"
-  #   commit-message:
-  #     prefix: "chore(ci)"
+  # GitHub Actions 版本更新（CI workflow 已就绪）
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    schedule:
+      interval: "weekly"
+    commit-message:
+      prefix: "chore(ci)"
