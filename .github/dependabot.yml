@@ -1,9 +1,9 @@
-# Dependabot 版本更新配置
-# 文档：https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
+# Dependabot version updates configuration
+# Docs: https://docs.github.com/code-security/dependabot/dependabot-version-updates/configuration-options-for-the-dependabot.yml-file
 
 version: 2
 updates:
-  # Gradle 依赖（根/子模块 build.gradle.kts + gradle/libs.versions.toml 版本目录 + wrapper）
+  # Gradle dependencies (build.gradle.kts + gradle/libs.versions.toml version catalog + wrapper)
   - package-ecosystem: "gradle"
     directory: "/"
     schedule:
@@ -15,13 +15,13 @@ updates:
     commit-message:
       prefix: "chore(deps)"
     groups:
-      # 补丁与小版本更新合并成一个 PR，减少 PR 噪音；大版本单独提 PR 便于评审
+      # Group patch and minor updates into one PR; major updates get separate PRs for review
       minor-and-patch:
         update-types:
           - "minor"
           - "patch"
 
-  # Docker 基础镜像 (Dockerfile)
+  # Docker base images (Dockerfile)
   #- package-ecosystem: "docker"
   #  directory: "/"
   #  schedule:
@@ -32,7 +32,7 @@ updates:
   #  commit-message:
   #    prefix: "chore(deps)"
 
-  # GitHub Actions 版本更新（CI workflow 已就绪）
+  # GitHub Actions versions
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
