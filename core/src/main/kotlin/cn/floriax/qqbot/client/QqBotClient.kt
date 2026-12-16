@@ -13,9 +13,16 @@ import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
+import java.util.Base64
 
 /** 消息类型：文本。 */
 private const val MSG_TYPE_TEXT = 0
+
+/** 消息类型：富媒体（图片/视频/语音/文件）。 */
+private const val MSG_TYPE_MEDIA = 7
+
+/** 富媒体类型：图片。 */
+private const val MEDIA_TYPE_IMAGE = 1
 
 /** 成功 HTTP 状态码下界（含）。 */
 private const val HTTP_OK_MIN = 200
@@ -76,8 +83,50 @@ class QqBotClient(
         })
     }
 
+    /**
+     * 上传图片到群聊（file_type=1，二进制直传），返回可用于发送消息的 file_info。
+     * 二进制数据以 Base64 放入 file_data；平台限制 5MB 以内，超过需改用分片上传。
+     */
+    suspend fun uploadGroupImage(groupOpenId: String, fileName: String, image: ByteArray): String =
+        uploadImage("/v2/groups/$groupOpenId/files", fileName, image)
+
+    /**
+     * 上传图片到 C2C 单聊（file_type=1，二进制直传），返回可用于发送消息的 file_info。
+     * 二进制数据以 Base64 放入 file_data；平台限制 5MB 以内，超过需改用分片上传。
+     */
+    suspend fun uploadC2CImage(openId: String, fileName: String, image: ByteArray): String =
+        uploadImage("/v2/users/$openId/files", fileName, image)
+
+    /** 被动回复群聊富媒体消息：file_info 由 [uploadGroupImage] 返回。 */
+    suspend fun replyGroupMedia(openMsgId: String, fileInfo: String, msgId: String) {
+        requestWithAuthRetry("/v2/groups/$openMsgId/messages", buildMediaBody(fileInfo, msgId))
+    }
+
+    /** 被动回复 C2C（单聊）富媒体消息：file_info 由 [uploadC2CImage] 返回。 */
+    suspend fun replyC2CMedia(openMsgId: String, fileInfo: String, msgId: String) {
+        requestWithAuthRetry("/v2/users/$openMsgId/messages", buildMediaBody(fileInfo, msgId))
+    }
+
+    /** 图片二进制 → Base64 直传；响应缺 file_info 时视为平台异常。 */
+    private suspend fun uploadImage(path: String, fileName: String, image: ByteArray): String {
+        val text = requestWithAuthRetry(path, buildJsonObject {
+            put("file_type", MEDIA_TYPE_IMAGE)
+            put("file_name", fileName)
+            put("file_data", Base64.getEncoder().encodeToString(image))
+            put("srv_send_msg", false)
+        })
+        return json.decodeFromString(FileUploadResponse.serializer(), text).fileInfo
+    }
+
+    /** 富媒体消息体：msg_type=7 + media.file_info，msg_id 用于被动回复。 */
+    private fun buildMediaBody(fileInfo: String, msgId: String): JsonObject = buildJsonObject {
+        put("msg_type", MSG_TYPE_MEDIA)
+        put("media", buildJsonObject { put("file_info", fileInfo) })
+        put("msg_id", msgId)
+    }
+
     /** 带鉴权重试的 POST 请求：遇 401 时强制刷新 token 后重试一次；非 2xx 或 err_code != 0 抛 QqApiException。 */
-    private suspend fun requestWithAuthRetry(path: String, body: JsonObject) {
+    private suspend fun requestWithAuthRetry(path: String, body: JsonObject): String {
         var refreshed = false
         while (true) {
             val token = tokenManager.token()
@@ -103,7 +152,7 @@ class QqBotClient(
                     httpStatus = response.status.value,
                 )
             }
-            return
+            return text
         }
     }
 }

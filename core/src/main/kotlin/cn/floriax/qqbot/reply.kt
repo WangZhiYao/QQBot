@@ -57,3 +57,45 @@ suspend fun GroupMessage.reply(text: String) {
         ?: error("reply() 只能在 on<T> 处理器内调用")
     element.bot.client.replyGroupMessage(groupId, text, rawId ?: "")
 }
+
+/**
+ * 事件处理器内直接回复图片（群 @ 消息）：先上传图片到群聊，再以富媒体消息被动回复。
+ * bot 实例由消费者协程上下文注入。
+ *
+ * @author WangZhiYao
+ * @since 2026/10/26
+ */
+suspend fun GroupAtMessage.replyImage(image: ByteArray, fileName: String) {
+    val bot = currentCoroutineContext()[ReplyBotElement]?.bot
+        ?: error("replyImage() 只能在 on<T> 处理器内调用")
+    val fileInfo = bot.client.uploadGroupImage(groupId, fileName, image)
+    bot.client.replyGroupMedia(groupId, fileInfo, rawId ?: "")
+}
+
+/**
+ * 事件处理器内直接回复图片（单聊）：先上传图片到 C2C，再以富媒体消息被动回复。
+ * bot 实例由消费者协程上下文注入。
+ *
+ * @author WangZhiYao
+ * @since 2026/10/26
+ */
+suspend fun C2cMessage.replyImage(image: ByteArray, fileName: String) {
+    val bot = currentCoroutineContext()[ReplyBotElement]?.bot
+        ?: error("replyImage() 只能在 on<T> 处理器内调用")
+    val fileInfo = bot.client.uploadC2CImage(authorId, fileName, image)
+    bot.client.replyC2CMedia(authorId, fileInfo, rawId ?: "")
+}
+
+/**
+ * 事件处理器内直接回复图片（GROUP_MESSAGE_CREATE 群消息，须先判断 mentionedBot 或关键词命中）。
+ * bot 实例由消费者协程上下文注入。
+ *
+ * @author WangZhiYao
+ * @since 2026/10/26
+ */
+suspend fun GroupMessage.replyImage(image: ByteArray, fileName: String) {
+    val bot = currentCoroutineContext()[ReplyBotElement]?.bot
+        ?: error("replyImage() 只能在 on<T> 处理器内调用")
+    val fileInfo = bot.client.uploadGroupImage(groupId, fileName, image)
+    bot.client.replyGroupMedia(groupId, fileInfo, rawId ?: "")
+}

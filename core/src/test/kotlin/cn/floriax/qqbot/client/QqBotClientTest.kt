@@ -108,6 +108,53 @@ class QqBotClientTest {
     }
 
     @Test
+    fun `upload group image posts base64 file_data and returns file_info`() = runTest {
+        val rec = Recorder().apply {
+            tokenOk()
+            apiResponses.add(
+                HttpStatusCode.OK to
+                        """{"err_code":0,"file_uuid":"fu1","file_info":"FI-1","ttl":300}"""
+            )
+        }
+        val c = client(rec)
+        val fileInfo = c.uploadGroupImage("g1", "xiaozhan.gif", byteArrayOf(1, 2, 3))
+        assertEquals("FI-1", fileInfo)
+        val (url, body) = rec.requests.last()
+        assertTrue(url.endsWith("/v2/groups/g1/files"), url)
+        assertTrue(body.contains("\"file_type\":1"))
+        assertTrue(body.contains("\"file_name\":\"xiaozhan.gif\""))
+        assertTrue(body.contains("\"file_data\":\"AQID\""))
+        assertTrue(body.contains("\"srv_send_msg\":false"))
+    }
+
+    @Test
+    fun `upload c2c image posts to v2 users files endpoint`() = runTest {
+        val rec = Recorder().apply {
+            tokenOk()
+            apiResponses.add(HttpStatusCode.OK to """{"err_code":0,"file_info":"FI-2","ttl":0}""")
+        }
+        val c = client(rec)
+        assertEquals("FI-2", c.uploadC2CImage("u1", "a.gif", byteArrayOf(9)))
+        val (url, _) = rec.requests.last()
+        assertTrue(url.endsWith("/v2/users/u1/files"), url)
+    }
+
+    @Test
+    fun `reply group media posts msg_type 7 with file_info`() = runTest {
+        val rec = Recorder().apply {
+            tokenOk()
+            apiResponses.add(HttpStatusCode.OK to """{"err_code":0,"message":"ok"}""")
+        }
+        val c = client(rec)
+        c.replyGroupMedia("g1", "FI-1", "m1")
+        val (url, body) = rec.requests.last()
+        assertTrue(url.endsWith("/v2/groups/g1/messages"), url)
+        assertTrue(body.contains("\"msg_type\":7"))
+        assertTrue(body.contains("\"media\":{\"file_info\":\"FI-1\"}"))
+        assertTrue(body.contains("\"msg_id\":\"m1\""))
+    }
+
+    @Test
     fun `msg seq generator increments`() {
         val g = MsgSeqGenerator()
         assertEquals(1u, g.next("k1"))
