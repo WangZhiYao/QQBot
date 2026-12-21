@@ -1,9 +1,9 @@
 [versions]
 kotlin = "2.5.0"
 detekt = "1.23.8"
-ktor = "3.6.2"
-logback = "1.6.8"
-exposed = "1.6.1"
+ktor = "3.6.3"
+logback = "1.6.10"
+exposed = "1.6.2"
 sqlite = "3.55.0.0"
 quartz = "2.5.2"
 cronutils = "9.2.1"
